@@ -85,7 +85,7 @@ header a {
   --motif-height: 68px;
   height: calc(var(--motif-height) + 12px);
   border-block: 6px double var(--gold);
-  background: var(--knit), url("/jumper-pattern.png") center / var(--motif-width) var(--motif-height) repeat-x, #184836;
+  background: var(--knit), url("./jumper-pattern.png") center / var(--motif-width) var(--motif-height) repeat-x, #184836;
   image-rendering: pixelated;
 }
 main {

@@ -14,6 +14,8 @@ During play, select **Start quiz**, watch confirmations come in, then select **L
 
 Deploy one Node process behind HTTPS. Set `HOST_PASSWORD` to a long, unique password and `SECURE_COOKIES=1`. Start it with `node server.mjs`. The process listens on `PORT` (3000 by default). Open `/host` on the public HTTPS origin so the generated player link uses that origin.
 
+For a deployment under `/christ-map-tap/`, set `BASE_PATH=/christ-map-tap` and open `/christ-map-tap/host`. Route all requests under that prefix to the app port. The proxy can preserve or strip the prefix before forwarding. If the proxy strips it, redirect the bare `/christ-map-tap` URL to `/christ-map-tap/` at the proxy.
+
 By default the quiz runs in memory, including on Node.js 20.19. Browser refreshes preserve player sessions while the server is running. A process restart starts a fresh quiz. For optional SQLite persistence on Node.js 22.13 or newer, set `QUIZ_DB` to a file on a persistent writable disk.
 
 The player and host browsers need internet access for the MapLibre assets and OpenFreeMap tiles. The app uses the OpenFreeMap Positron style with symbol layers removed before rendering. Keep map attribution visible in the shared tab.

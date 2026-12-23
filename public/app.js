@@ -5,9 +5,11 @@ const panel = byId('map-panel');
 const mapActions = byId('map-actions');
 const mapStatus = byId('map-status');
 const status = byId('status');
-const isHost = location.pathname === '/host';
+const baseUrl = new URL('./', import.meta.url);
+const isHost = location.pathname === new URL('host', baseUrl).pathname;
 const code = new URLSearchParams(location.search).get('room') ?? '';
-const stateUrl = '/api/state?' + new URLSearchParams({ role: isHost ? 'host' : 'player', room: code });
+const stateUrl = new URL('api/state', baseUrl);
+stateUrl.search = new URLSearchParams({ role: isHost ? 'host' : 'player', room: code });
 const world = { center: [0, 15], zoom: 1, bearing: 0, pitch: 0 };
 const guessLinks = 'guess-links';
 let state;
@@ -70,7 +72,7 @@ async function act(path, input, control) {
   control.disabled = true;
   status.textContent = '';
   try {
-    const response = await fetch('/api/' + path, {
+    const response = await fetch(new URL('api/' + path, baseUrl), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
@@ -108,7 +110,7 @@ function title(text, description) {
   if (description) heading.append(el('p', description, 'muted'));
 }
 function joinLink() {
-  const url = new URL('/', location.origin);
+  const url = new URL(baseUrl);
   url.searchParams.set('room', state.code);
   const link = el('input');
   Object.assign(link, { value: url.href, readOnly: true, id: 'join-link' });

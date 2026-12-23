@@ -22,12 +22,15 @@ test('scoring handles perfect guesses, partial credit, distant misses and skippe
 });
 
 const persistent = isBuiltin('node:sqlite');
-test('room lifecycle, simultaneous submissions and ' + (persistent ? 'restart recovery' : 'refresh recovery'), { timeout: 20000 }, async () => {
+test('room lifecycle at the site root', { timeout: 20000 }, () => checkRoom(''));
+test('room lifecycle under /christ-map-tap', { timeout: 20000 }, () => checkRoom('/christ-map-tap'));
+
+async function checkRoom(basePath) {
   const directory = await mkdtemp(join(tmpdir(), 'map-tap-'));
   let server;
   let origin;
   async function start() {
-    ({ server } = createQuizServer({ password: 'test-host-only',
+    ({ server } = createQuizServer({ password: 'test-host-only', basePath,
       database: persistent ? join(directory, 'test.sqlite') : undefined }));
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -40,17 +43,37 @@ test('room lifecycle, simultaneous submissions and ' + (persistent ? 'restart re
     await closed;
   }
   async function request(path, { data, cookie, expected = 200 } = {}) {
-    const response = await fetch(origin + '/api/' + path, {
+    const response = await fetch(origin + basePath + '/api/' + path, {
       method: data ? 'POST' : 'GET',
       headers: { ...(cookie && { Cookie: cookie }), ...(data && { 'Content-Type': 'application/json' }) },
       body: data && JSON.stringify(data),
     });
     const value = await response.json();
     assert.equal(response.status, expected, JSON.stringify(value));
+    if (response.headers.has('set-cookie')) {
+      assert.ok(response.headers.get('set-cookie').includes('Path=' + (basePath || '/') + ';'));
+    }
     return { value, cookie: response.headers.get('set-cookie')?.split(';')[0] };
   }
   try {
     await start();
+    for (const route of ['/', '/host']) {
+      const url = new URL(origin + basePath + route);
+      const page = await fetch(url);
+      assert.equal(page.status, 200);
+      const html = await page.text();
+      for (const asset of ['./app.js', './style.css']) {
+        assert.ok(html.includes('"' + asset + '"'));
+        assert.equal((await fetch(new URL(asset, url))).status, 200);
+      }
+    }
+    assert.equal((await fetch(origin + basePath + '/jumper-pattern.png')).headers.get('content-type'), 'image/png');
+    if (basePath) {
+      const bare = await fetch(origin + basePath + '?room=abc', { redirect: 'manual' });
+      assert.equal(bare.status, 308);
+      assert.equal(bare.headers.get('location'), basePath + '/?room=abc');
+      assert.equal((await fetch(origin + '/api/state')).status, 200);
+    }
     const { cookie: host } = await request('login', { data: { password: 'test-host-only' } });
     const hostState = () => request('state?role=host', { cookie: host }).then(result => result.value);
     const { code } = await hostState();
@@ -125,4 +148,4 @@ test('room lifecycle, simultaneous submissions and ' + (persistent ? 'restart re
     await stop();
     await rm(directory, { recursive: true, force: true });
   }
-});
+}

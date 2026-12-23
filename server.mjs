@@ -34,7 +34,11 @@ function openQuizDatabase(database) {
   return db;
 }
 
-export function createQuizServer({ database, password, secureCookies = false } = {}) {
+export function createQuizServer({ database, password, secureCookies = false, basePath = '' } = {}) {
+  basePath = basePath.replace(/\/$/, '');
+  if (basePath && !/^(\/[\w-]+)+$/.test(basePath)) {
+    throw new Error('BASE_PATH must be an absolute URL path such as /christ-map-tap.');
+  }
   const db = openQuizDatabase(database);
   const save = db?.prepare('INSERT OR REPLACE INTO room (id, state) VALUES (1, ?)');
   const stored = db?.prepare('SELECT state FROM room WHERE id = 1').get();
@@ -109,7 +113,7 @@ export function createQuizServer({ database, password, secureCookies = false } =
   }
   function setCookie(response, key, value) {
     const secure = secureCookies ? '; Secure' : '';
-    response.setHeader('Set-Cookie', `${key}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400${secure}`);
+    response.setHeader('Set-Cookie', `${key}=${value}; Path=${basePath || '/'}; HttpOnly; SameSite=Strict; Max-Age=86400${secure}`);
   }
   function json(response, value, status = 200) {
     response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -119,10 +123,16 @@ export function createQuizServer({ database, password, secureCookies = false } =
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost');
+      if (basePath && url.pathname === basePath) {
+        response.writeHead(308, { Location: basePath + '/' + url.search });
+        return response.end();
+      }
+      const route = basePath && url.pathname.startsWith(basePath + '/')
+        ? url.pathname.slice(basePath.length) : url.pathname;
       response.setHeader('X-Content-Type-Options', 'nosniff');
       response.setHeader('Referrer-Policy', 'same-origin');
-      if (request.method === 'GET' && files.has(url.pathname)) {
-        const [file, type] = files.get(url.pathname);
+      if (request.method === 'GET' && files.has(route)) {
+        const [file, type] = files.get(route);
         response.writeHead(200, { 'Content-Type': type.startsWith('text/') ? type + '; charset=utf-8' : type, 'Cache-Control': 'no-cache' });
         return response.end(readFileSync(new URL('./public/' + file, import.meta.url)));
       }
@@ -131,19 +141,19 @@ export function createQuizServer({ database, password, secureCookies = false } =
       const host = matches(cookies.quiz_host, hostSession);
       const player = room.players.find(entry => entry.session === cookies.quiz_player);
       const admitted = (url.searchParams.get('room') ?? input.code) === room.code;
-      if (request.method === 'GET' && url.pathname === '/api/state') {
+      if (request.method === 'GET' && route === '/api/state') {
         if (room.questionVersion !== questionVersion) fail(409, 'Restore the question file used to start this quiz.');
         return json(response, view(room, host && url.searchParams.get('role') === 'host', player, admitted, host ? room.code : undefined));
       }
       if (request.method !== 'POST') fail(404, 'Page not found.');
-      if (url.pathname === '/api/login') {
+      if (route === '/api/login') {
         if (!matches(input.password, hostKey)) fail(401, 'Incorrect host password.');
         setCookie(response, 'quiz_host', hostSession);
         return json(response, { ok: true });
       }
       if (room.questionVersion !== questionVersion) fail(409, 'Restore the question file used to start this quiz.');
       const next = structuredClone(room);
-      if (url.pathname === '/api/join') {
+      if (route === '/api/join') {
         if (!admitted) fail(403, 'Open the join link shared by your host.');
         if (player) return json(response, { ok: true });
         if (room.phase !== 'lobby') fail(409, 'The lobby is closed.');
@@ -156,7 +166,7 @@ export function createQuizServer({ database, password, secureCookies = false } =
         next.players.push({ id: token(), name, session });
         commit(next);
         setCookie(response, 'quiz_player', session);
-      } else if (url.pathname === '/api/guess') {
+      } else if (route === '/api/guess') {
         if (!player) fail(403, 'Join the quiz first.');
         if (room.phase !== 'open' || input.round !== room.round + 1) fail(409, 'This round is closed.');
         if (!validPoint(input.point)) fail(400, 'Choose a point on the map.');
@@ -164,7 +174,7 @@ export function createQuizServer({ database, password, secureCookies = false } =
         if (Object.hasOwn(guesses, player.id)) fail(409, 'Your guess is already confirmed.');
         guesses[player.id] = { lat: input.point.lat, lng: input.point.lng };
         commit(next);
-      } else if (url.pathname === '/api/host') {
+      } else if (route === '/api/host') {
         if (!host) fail(403, 'Sign in as host first.');
         if (input.phase !== room.phase || input.round !== room.round + 1) {
           fail(409, 'The room has moved on. Check the current round.');
@@ -217,6 +227,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     database: process.argv.includes('--fresh') ? ':memory:' : process.env.QUIZ_DB || undefined,
     password: process.env.HOST_PASSWORD,
     secureCookies: process.env.SECURE_COOKIES === '1',
+    basePath: process.env.BASE_PATH,
   });
   server.listen(Number(process.env.PORT ?? 3000), process.env.HOST ?? '0.0.0.0', () => {
     const port = server.address().port;
