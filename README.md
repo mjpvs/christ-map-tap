@@ -4,7 +4,7 @@ A single-room geography quiz for a remote call. Share the host tab in Zoom or Di
 
 ## Run locally
 
-Install Node.js 22.13 or newer, then run `npm start`. Open [the host screen](http://localhost:3000/host) and sign in with the password printed in the terminal. Open the join link in another browser or a private window to try the quiz.
+Use Node.js 20.19 or newer and run `npm start`. Open [the host screen](http://localhost:3000/host) and sign in with the password printed in the terminal. Open the join link in another browser or a private window to try the quiz.
 
 Each `npm start` creates a fresh lobby in memory using the current `questions.json`, even if `QUIZ_DB` is set. Restarting clears players and scores and generates a new join link.
 
@@ -12,7 +12,9 @@ During play, select **Start quiz**, watch confirmations come in, then select **L
 
 ## Host remotely
 
-Deploy one Node process behind HTTPS on a host with a persistent writable disk. Set `HOST_PASSWORD` to a long, unique password, `SECURE_COOKIES=1`, and `QUIZ_DB` to a SQLite file on that disk. Start it with `node server.mjs` to use the configured database. The process listens on `PORT` (3000 by default). Open `/host` on the public HTTPS origin so the generated player link uses that origin.
+Deploy one Node process behind HTTPS. Set `HOST_PASSWORD` to a long, unique password and `SECURE_COOKIES=1`. Start it with `node server.mjs`. The process listens on `PORT` (3000 by default). Open `/host` on the public HTTPS origin so the generated player link uses that origin.
+
+By default the quiz runs in memory, including on Node.js 20.19. Browser refreshes preserve player sessions while the server is running. A process restart starts a fresh quiz. For optional SQLite persistence on Node.js 22.13 or newer, set `QUIZ_DB` to a file on a persistent writable disk.
 
 The player and host browsers need internet access for the MapLibre assets and OpenFreeMap tiles. The app uses the OpenFreeMap Positron style with symbol layers removed before rendering. Keep map attribution visible in the shared tab.
 

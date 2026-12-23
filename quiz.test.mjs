@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { isBuiltin } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { scoreGuess } from './scoring.mjs';
@@ -20,12 +21,14 @@ test('scoring handles perfect guesses, partial credit, distant misses and skippe
   assert.deepEqual(scoreGuess(question), { miles: null, score: 0 });
 });
 
-test('room lifecycle, simultaneous submissions and restart recovery', { timeout: 20000 }, async () => {
+const persistent = isBuiltin('node:sqlite');
+test('room lifecycle, simultaneous submissions and ' + (persistent ? 'restart recovery' : 'refresh recovery'), { timeout: 20000 }, async () => {
   const directory = await mkdtemp(join(tmpdir(), 'map-tap-'));
   let server;
   let origin;
   async function start() {
-    ({ server } = createQuizServer({ password: 'test-host-only', database: join(directory, 'test.sqlite') }));
+    ({ server } = createQuizServer({ password: 'test-host-only',
+      database: persistent ? join(directory, 'test.sqlite') : undefined }));
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     origin = 'http://127.0.0.1:' + server.address().port;
@@ -67,8 +70,10 @@ test('room lifecycle, simultaneous submissions and restart recovery', { timeout:
     assert.equal(open.players.filter(player => player.submitted).length, 19);
     assert.ok(open.players.every(player => player.guess === undefined));
     await request('guess', { cookie: guests[0].cookie, data: { round: 1, point: opening.answer }, expected: 409 });
-    await stop();
-    await start();
+    if (persistent) {
+      await stop();
+      await start();
+    }
     const { value: recovered } = await request('state', { cookie: guests[0].cookie });
     assert.deepEqual(recovered.ownGuess, opening.answer);
     assert.ok(recovered.players.every(player => player.guess === undefined));

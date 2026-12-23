@@ -2,6 +2,6 @@
   "name": "christ-map-tap",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
-  "scripts": { "start": "node server.mjs --fresh", "test": "node --test --experimental-test-isolation=none" }
+  "engines": { "node": ">=20.19" },
+  "scripts": { "start": "node server.mjs --fresh", "test": "node quiz.test.mjs" }
 }

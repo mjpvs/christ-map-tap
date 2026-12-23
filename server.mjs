@@ -1,9 +1,9 @@
 import { createServer } from 'node:http';
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { createRequire, isBuiltin } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
 import { scoreGuess, validPoint } from './scoring.mjs';
 
 const questions = JSON.parse(readFileSync(new URL('./questions.json', import.meta.url), 'utf8'));
@@ -21,13 +21,23 @@ for (const question of questions) {
   }
 }
 
-export function createQuizServer({ database = ':memory:', password, secureCookies = false } = {}) {
-  const databasePath = database === ':memory:' ? database : resolve(database);
-  if (databasePath !== ':memory:') mkdirSync(dirname(databasePath), { recursive: true });
+function openQuizDatabase(database) {
+  if (!database || database === ':memory:') return null;
+  if (!isBuiltin('node:sqlite')) {
+    throw new Error('QUIZ_DB requires Node.js 22.13 or newer. Unset QUIZ_DB to run in memory on Node.js 20.');
+  }
+  const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
+  const databasePath = resolve(database);
+  mkdirSync(dirname(databasePath), { recursive: true });
   const db = new DatabaseSync(databasePath);
   db.exec('CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY, state TEXT NOT NULL)');
-  const save = db.prepare('INSERT OR REPLACE INTO room (id, state) VALUES (1, ?)');
-  const stored = db.prepare('SELECT state FROM room WHERE id = 1').get();
+  return db;
+}
+
+export function createQuizServer({ database, password, secureCookies = false } = {}) {
+  const db = openQuizDatabase(database);
+  const save = db?.prepare('INSERT OR REPLACE INTO room (id, state) VALUES (1, ?)');
+  const stored = db?.prepare('SELECT state FROM room WHERE id = 1').get();
   let room = stored ? JSON.parse(stored.state) : null;
   const questionVersion = createHash('sha256').update(JSON.stringify(questions)).digest('hex');
   const token = () => randomBytes(24).toString('hex');
@@ -40,7 +50,7 @@ export function createQuizServer({ database = ':memory:', password, secureCookie
     return { code: randomBytes(5).toString('hex'), phase: 'lobby', round: -1, players: [], guesses: [], questionVersion };
   }
   function commit(next) {
-    save.run(JSON.stringify(next));
+    save?.run(JSON.stringify(next));
     room = next;
   }
   if (!room || (room.phase === 'lobby' && room.questionVersion !== questionVersion)) {
@@ -198,7 +208,7 @@ export function createQuizServer({ database = ':memory:', password, secureCookie
     }
   });
 
-  server.on('close', () => db.close());
+  server.on('close', () => db?.close());
   return { server, hostKey };
 }
 
