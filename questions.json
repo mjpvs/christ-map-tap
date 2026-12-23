@@ -1,0 +1,72 @@
+[
+  {
+    "prompt": "Where was Christ born, according to the gospels?",
+    "answer": { "lat": 31.704, "lng": 35.208 },
+    "answerLabel": "Bethlehem, Palestine",
+    "fullCreditMiles": 10,
+    "zeroCreditMiles": 500
+  },
+  {
+    "prompt": "Home Alone 1 is set in the suburbs of which American city?",
+    "answer": { "lat": 41.8781, "lng": -87.6298 },
+    "answerLabel": "Chicago, United States",
+    "fullCreditMiles": 10,
+    "zeroCreditMiles": 1000
+  },
+  {
+    "prompt": "Find Rio de Janeiro, where a giant floating Christmas tree lights up a lagoon.",
+    "answer": { "lat": -22.9728, "lng": -43.2129 },
+    "answerLabel": "Rio de Janeiro, Brazil",
+    "fullCreditMiles": 10,
+    "zeroCreditMiles": 750
+  },
+  {
+    "prompt": "Where is Rovaniemi, the largest town in Lapland and presumably where Santa goes shopping?",
+    "answer": { "lat": 66.5026, "lng": 25.7304 },
+    "answerLabel": "Rovaniemi, Finland",
+    "fullCreditMiles": 10,
+    "zeroCreditMiles": 500
+  },
+  {
+    "prompt": "Where was St Nicholas a bishop before he moved to Lapland?",
+    "answer": { "lat": 36.245, "lng": 29.984 },
+    "answerLabel": "Demre, Türkiye",
+    "fullCreditMiles": 10,
+    "zeroCreditMiles": 1000
+  },
+  {
+    "prompt": "Where is NORAD based, operating the Santa tracker on Christmas Eve each year?",
+    "answer": { "lat": 38.8339, "lng": -104.8214 },
+    "answerLabel": "Colorado Springs, United States",
+    "fullCreditMiles": 10,
+    "zeroCreditMiles": 750
+  },
+  {
+    "prompt": "Find Nagoya, home of Japan’s first permanent KFC. A few years later, “Kentucky for Christmas” became a Japanese tradition.",
+    "answer": { "lat": 35.1815, "lng": 136.9066 },
+    "answerLabel": "Nagoya, Japan",
+    "fullCreditMiles": 10,
+    "zeroCreditMiles": 750
+  },
+  {
+    "prompt": "Where is Advent commemorated with a giant straw goat each year, which sometimes gets burned down?",
+    "answer": { "lat": 60.6749, "lng": 17.1413 },
+    "answerLabel": "Gävle, Sweden",
+    "fullCreditMiles": 10,
+    "zeroCreditMiles": 750
+  },
+  {
+    "prompt": "Find Takoradi, Ghana, where masqueraders and brass bands take over the streets at Christmas.",
+    "answer": { "lat": 4.8845, "lng": -1.7554 },
+    "answerLabel": "Takoradi, Ghana",
+    "fullCreditMiles": 10,
+    "zeroCreditMiles": 1000
+  },
+  {
+    "prompt": "Find Christmas Island, also known as Kiritimati, one of the first inhabited places to reach Christmas Day.",
+    "answer": { "lat": 1.8742, "lng": -157.4276 },
+    "answerLabel": "Kiritimati (Christmas Island), Kiribati",
+    "fullCreditMiles": 10,
+    "zeroCreditMiles": 1000
+  }
+]
